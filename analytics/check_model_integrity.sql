@@ -1,0 +1,61 @@
+-- LP-002 read-only model-integrity diagnostics.
+-- These queries measure potential issues; they do not change warehouse data.
+-- Interpret results against the intended loan and monthly-performance grains.
+
+-- 1. Is dim_loan one row per loan?
+SELECT
+    COUNT(*) AS dimension_rows,
+    COUNT(DISTINCT loan_id) AS distinct_loan_ids,
+    COUNT(*) - COUNT(DISTINCT loan_id) AS extra_dimension_rows
+FROM modeled.dim_loan;
+
+-- 2. Which loan IDs have more than one dimension row?
+SELECT
+    loan_id,
+    COUNT(*) AS dimension_rows
+FROM modeled.dim_loan
+GROUP BY loan_id
+HAVING COUNT(*) > 1
+ORDER BY dimension_rows DESC, loan_id
+LIMIT 20;
+
+-- 3. Does the proposed loan-plus-reporting-period fact grain repeat?
+-- Do not assume duplicates are invalid until the source grain is verified.
+WITH loan_months AS (
+    SELECT
+        loan_id,
+        reporting_period_key,
+        COUNT(*) AS rows_per_loan_month
+    FROM modeled.fact_loan_performance
+    GROUP BY loan_id, reporting_period_key
+)
+SELECT
+    COALESCE(SUM(rows_per_loan_month), 0) AS fact_rows,
+    COUNT(*) AS distinct_loan_months,
+    COALESCE(SUM(rows_per_loan_month - 1), 0) AS additional_loan_month_rows
+FROM loan_months;
+
+-- 4. How many fact rows and distinct loans have no matching dimension?
+WITH unmatched AS (
+    SELECT f.loan_id, f.reporting_period_key
+    FROM modeled.fact_loan_performance AS f
+    LEFT JOIN modeled.dim_loan AS d
+        ON f.loan_id = d.loan_id
+    WHERE d.loan_id IS NULL
+)
+SELECT
+    COUNT(*) AS unmatched_fact_rows,
+    COUNT(DISTINCT loan_id) AS unmatched_distinct_loans
+FROM unmatched;
+
+-- 5. Sample affected loans, including how many fact rows are unmatched.
+SELECT
+    f.loan_id,
+    COUNT(*) AS unmatched_fact_rows
+FROM modeled.fact_loan_performance AS f
+LEFT JOIN modeled.dim_loan AS d
+    ON f.loan_id = d.loan_id
+WHERE d.loan_id IS NULL
+GROUP BY f.loan_id
+ORDER BY unmatched_fact_rows DESC, f.loan_id
+LIMIT 20;
