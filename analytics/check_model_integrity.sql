@@ -1,5 +1,5 @@
 -- LP-002 read-only model-integrity diagnostics.
--- These queries measure potential issues; they do not change warehouse data.
+-- These queries measure potential issues and do not change warehouse data.
 -- Interpret results against the intended loan and monthly-performance grains.
 
 -- 1. Is dim_loan one row per loan?
