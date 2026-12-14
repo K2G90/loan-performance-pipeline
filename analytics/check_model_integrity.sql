@@ -59,3 +59,19 @@ WHERE d.loan_id IS NULL
 GROUP BY f.loan_id
 ORDER BY unmatched_fact_rows DESC, f.loan_id
 LIMIT 20;
+
+-- 6. Identify which descriptive columns vary within each loan.
+-- COUNT(DISTINCT) ignores NULL, so COALESCE makes NULL its own category.
+-- This is diagnostic evidence, not a decision about which attributes to keep.
+SELECT
+    loan_id,
+    COUNT(*) AS source_rows,
+    COUNT(DISTINCT COALESCE(CAST(channel AS VARCHAR), '[NULL]')) AS channel_values,
+    COUNT(DISTINCT COALESCE(CAST(seller_name AS VARCHAR), '[NULL]')) AS seller_values,
+    COUNT(DISTINCT COALESCE(CAST(servicer_name AS VARCHAR), '[NULL]')) AS servicer_values,
+    COUNT(DISTINCT COALESCE(CAST(loan_purpose AS VARCHAR), '[NULL]')) AS loan_purpose_values,
+    COUNT(DISTINCT COALESCE(CAST(property_type AS VARCHAR), '[NULL]')) AS property_type_values
+FROM raw.performance_all
+WHERE loan_id IS NOT NULL
+GROUP BY loan_id
+ORDER BY source_rows DESC, loan_id;
