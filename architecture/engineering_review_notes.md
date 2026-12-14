@@ -66,6 +66,16 @@ Track observations, assumptions, proposed improvements, and follow-up work disco
 
 - **Fact-to-dimension unmatched records (review proposal):** An anti-join can reveal performance facts without a matching loan dimension. Investigate causes and quantify affected rows, unique loans, and metric impact before deciding whether this is expected or a quality failure. Retain source records and verify the relationship rules; do not automatically delete unmatched facts. **Not implemented.**
 
+## LP-002 local model-integrity evidence (reported December 14, 2026)
+
+User ran `analytics/check_model_integrity.sql` against their local DuckDB warehouse and supplied these results:
+
+- `modeled.dim_loan`: 757 rows, 8 distinct non-null loan IDs, 749 rows beyond the intended one-row-per-loan grain. The eight listed loan IDs each had multiple dimension rows (counts 131, 131, 130, 130, 112, 50, 38, 35).
+- `modeled.fact_loan_performance`: 757 fact rows, 757 distinct loan/month combinations, 0 extra loan/month rows in this dataset.
+- Fact-to-dimension anti-join: 0 unmatched fact rows and 0 unmatched loan IDs.
+- **Interpretation:** The dimension demonstrably violates the proposed one-row-per-loan grain in the current local dataset. Do not infer the root cause solely from `SELECT DISTINCT`; inspect variation in source descriptive columns, source layout mapping, and intended temporal semantics before changing `star_schema.sql`. Successful fact uniqueness and relationship tests do not prove that all source fields or analytics are correct.
+- **Follow-up:** Added a diagnostic query to `analytics/check_model_integrity.sql` that counts distinct channel, seller, servicer, loan purpose and property type values by loan (treating null as a separate category). Run it against local data and review findings before choosing a Type 1 / historical dimension strategy. Results from this new query are not yet available.
+
 ## Open questions and decisions pending
 
 1. Which physical Fannie Mae source files and layout variants are actually present locally?
