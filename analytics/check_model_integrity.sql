@@ -75,3 +75,17 @@ FROM raw.performance_all
 WHERE loan_id IS NOT NULL
 GROUP BY loan_id
 ORDER BY source_rows DESC, loan_id;
+
+-- 7. Compare the current dim_loan view with the committed SELECT DISTINCT definition.
+-- A mismatch can mean the stored view definition is older than modeling/star_schema.sql.
+SELECT
+    (SELECT COUNT(*) FROM modeled.dim_loan) AS current_dimension_rows,
+    (
+        SELECT COUNT(*) FROM (
+            SELECT DISTINCT
+                loan_id, channel, seller_name, servicer_name,
+                loan_purpose, property_type
+            FROM raw.performance_all
+            WHERE loan_id IS NOT NULL
+        ) AS distinct_loan_attributes
+    ) AS rows_from_current_source_definition;
