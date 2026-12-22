@@ -80,6 +80,8 @@ User ran `analytics/check_model_integrity.sql` against their local DuckDB wareho
 
 - **December 22, 2026 query 7 result (confirmed from user run):** `current_dimension_rows = 757`, while `rows_from_current_source_definition = 14`. This demonstrates that the live `modeled.dim_loan` view result and the six-column `SELECT DISTINCT` source projection differ in the same database. **Hypothesis, not yet proven:** The saved view definition is older or otherwise different from the committed SQL. Next, inspect its actual stored SQL with `SELECT sql FROM duckdb_views() WHERE schema_name = 'modeled' AND view_name = 'dim_loan'` and compare against the current local `modeling/star_schema.sql`. Avoid overwriting the view until this discrepancy is explained. Even if view refresh reduces rows to 14, the proposed one-row-per-loan design still needs an explicit policy for servicer changes. No modeling implementation has been changed.
 
+- **December 22, 2026 local view refresh verified:** User executed `CREATE OR REPLACE VIEW modeled.dim_loan` using the six-column `SELECT DISTINCT` projection and reported **14 dimension rows and 8 unique loans**. This verifies the earlier 757-versus-14 mismatch was caused by the saved DuckDB view omitting `DISTINCT`. The local DuckDB view was updated; **LP-002 model grain is not yet resolved** (14 rows still exceed eight unique loans), and no final schema design or deployed code has been completed. Next investigate servicer variation by reporting period and agree whether the dimension should represent current attributes or historical versions, including proper time-aware joins.
+
 ## Open questions and decisions pending
 
 1. Which physical Fannie Mae source files and layout variants are actually present locally?
