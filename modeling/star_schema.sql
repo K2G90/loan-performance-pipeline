@@ -2,9 +2,6 @@
 CREATE SCHEMA IF NOT EXISTS modeled;
 CREATE SCHEMA IF NOT EXISTS analytics;
 
--- Cleanup old typo from earlier development
-DROP VIEW IF EXISTS modeled.fat_loan_performance;
-
 -- -------------------------
 -- dim_time
 -- -------------------------
