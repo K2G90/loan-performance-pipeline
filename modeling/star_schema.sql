@@ -2,9 +2,6 @@
 CREATE SCHEMA IF NOT EXISTS modeled;
 CREATE SCHEMA IF NOT EXISTS analytics;
 
--- Cleanup old typo from earlier development
-DROP VIEW IF EXISTS modeled.fat_loan_performance;
-
 -- -------------------------
 -- dim_time
 -- -------------------------
@@ -35,7 +32,6 @@ SELECT DISTINCT
     loan_id,
     channel,
     seller_name,
-    servicer_name,
     loan_purpose,
     property_type
 FROM raw.performance_all
@@ -48,6 +44,7 @@ CREATE OR REPLACE VIEW modeled.fact_loan_performance AS
 SELECT
     loan_id,
     monthly_reporting_period AS reporting_period_key,
+    servicer_name,
     current_actual_unpaid_principal_balance,
     current_interest_rate,
     original_unpaid_principal_balance,
